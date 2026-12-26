@@ -1339,9 +1339,9 @@ body * { visibility: hidden !important; }
 </form>
 <div class="row between mt-3">
 <button type="button" class="btn" data-variant="link" id="forgot-btn">Esqueci minha senha</button>
-<button type="button" class="btn" data-variant="outline" id="demo-login-btn">Entrar como demonstração</button>
+<button type="button" class="btn" data-variant="outline" id="signup-btn">Criar conta</button>
 </div>
-<p class="demo-note">Ambiente de demonstração: os dados ficam salvos apenas neste navegador.</p>
+<p class="demo-note">Dados salvos apenas neste navegador, criptografados. Não há envio para servidores.</p>
 </div>
 <footer class="login-footer">(34) 98834-0673 — ems@emsadvogados.com.br — emsadvogados.com.br — Instagram @emsadvprevidenciario — Av. João Pinheiro, 1400, Sala 1, Centro, Uberlândia - MG</footer>
 </section>
@@ -2129,8 +2129,8 @@ $('#login-form').addEventListener('submit', e => {
 e.preventDefault();
 doLogin($('#login-email').value.trim(), $('#login-pass').value);
 });
-$('#demo-login-btn').addEventListener('click', () => doLogin('demo@lexprev.com.br', 'demo'));
-$('#forgot-btn').addEventListener('click', () => toast('Esta é uma versão de demonstração: a recuperação de senha não está disponível. Use "Entrar como demonstração".', 'error', 'Aviso'));
+$('#signup-btn').addEventListener('click', () => toast('Cadastro de conta em preparação.', 'success', 'Criar conta'));
+$('#forgot-btn').addEventListener('click', () => toast('Não há servidor para envio de e-mail. A recuperação só é possível por backup .json/.emsbak.', 'error', 'Aviso'));
 $('#logout-btn').addEventListener('click', () => {
 S.sessao.set(null);
 toast('Sessão encerrada.');
