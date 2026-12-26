@@ -1081,6 +1081,7 @@ color: #FFFFFF;
 .auth-strength { font-size: 0.78rem; color: #C9D3DE; margin-top: 4px; }
 .auth-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.82rem; color: #C9D3DE; }
 .auth-highlight { box-shadow: 0 0 0 2px #C5A059; }
+#login-screen::before, #login-screen::after, .login-card::before, .login-card::after { pointer-events: none; }
 .auth-option { border: 1px solid rgba(197,160,89,0.28); border-radius: 8px; padding: 12px; margin-top: 10px; }
 .auth-option p { margin: 4px 0 8px; font-size: 0.85rem; color: #C9D3DE; }
 .auth-note { font-size: 0.78rem; color: #9FB0C4; }
@@ -1097,6 +1098,8 @@ padding: 24px;
 background: radial-gradient(ellipse at center, #0c2342 0%, var(--navy) 70%);
 }
 .login-card {
+position: relative;
+z-index: 10;
 width: 100%;
 max-width: 420px;
 margin: auto;
@@ -1347,8 +1350,8 @@ body * { visibility: hidden !important; }
 <button class="btn w-full" type="submit">Entrar</button>
 </form>
 <div class="row between mt-3">
-<button type="button" class="btn" data-variant="link" id="forgot-btn">Esqueci minha senha</button>
-<button type="button" class="btn" data-variant="outline" id="signup-btn">Criar conta</button>
+<button type="button" class="btn" data-variant="link" id="btnEsqueciSenha" onclick="window.emsAbrirRecuperarSenha()">Esqueci minha senha</button>
+<button type="button" class="btn" data-variant="outline" id="btnCriarConta" onclick="window.emsAbrirCriarConta()">Criar conta</button>
 </div>
 <p id="signup-hint" hidden>Primeiro acesso? Crie sua conta para começar.</p>
 <p class="demo-note">Dados salvos apenas neste navegador, criptografados. Não há envio para servidores.</p>
@@ -2417,7 +2420,7 @@ const LBL = 'display:block;font-size:.85rem;font-weight:600;margin-top:6px;';
 const MSG = 'font-size:.8rem;min-height:1em;color:#F4B5B5;margin:0 0 4px;';
 const BTN = 'padding:8px 14px;border-radius:6px;border:1px solid #C5A059;background:#C5A059;color:#051325;font-weight:600;cursor:pointer;';
 const BTN2 = 'padding:8px 14px;border-radius:6px;border:1px solid #C5A059;background:transparent;color:#E3C77F;cursor:pointer;';
-window.abrirCriarConta = function () {
+window.emsAbrirCriarConta = function () {
 try {
 const m = ensureModal('m-criar-conta', 'Criar conta',
 `<label style="${LBL}">Nome completo</label><input id="mc-nome" style="${INP}" autocomplete="name"><p id="mc-nome-e" style="${MSG}"></p>
@@ -2466,7 +2469,7 @@ showApp();
 setTimeout(() => { const f = m.querySelector('#mc-nome'); if (f) f.focus(); }, 30);
 } catch (e) { toast(String(e && e.message || e), 'error', 'Erro'); }
 };
-window.abrirRecuperarSenha = function () {
+window.emsAbrirRecuperarSenha = function () {
 try {
 const m = ensureModal('m-recuperar', 'Recuperar acesso',
 `<p style="font-size:.85rem;color:#C9D3DE;">O app não tem servidor, então a senha não pode ser enviada por e-mail.</p>
@@ -2551,12 +2554,12 @@ setTimeout(() => { const f = m.querySelector('#mr-file'); if (f) f.focus(); }, 3
 } catch (e) { toast(String(e && e.message || e), 'error', 'Erro'); }
 };
 function bindAuth() {
-try {
-const sb = document.getElementById('signup-btn');
-const fb = document.getElementById('forgot-btn');
-if (sb) { sb.setAttribute('onclick', 'window.abrirCriarConta && window.abrirCriarConta()'); sb.addEventListener('click', () => window.abrirCriarConta()); }
-if (fb) { fb.setAttribute('onclick', 'window.abrirRecuperarSenha && window.abrirRecuperarSenha()'); fb.addEventListener('click', () => window.abrirRecuperarSenha()); }
-} catch (e) { toast(String(e && e.message || e), 'error', 'Erro'); }
+document.addEventListener('click', function (e) {
+if (e.target && e.target.closest) {
+if (e.target.closest('#btnCriarConta')) { e.preventDefault(); window.emsAbrirCriarConta(); }
+if (e.target.closest('#btnEsqueciSenha')) { e.preventDefault(); window.emsAbrirRecuperarSenha(); }
+}
+});
 const signupStrength = () => {
 const p = $('#su-pass').value;
 $('#su-strength').textContent = p ? 'Força da senha: ' + strengthOf(p) : '';
@@ -3685,6 +3688,8 @@ renderDashboard();
 }
 function renderAllSafe() { renderAll(); }
 
+window.abrirCriarConta = function () { window.emsAbrirCriarConta(); };
+window.abrirRecuperarSenha = function () { window.emsAbrirRecuperarSenha(); };
 document.addEventListener('DOMContentLoaded', () => {
 seedIfEmpty();
 bindAuth();
