@@ -3672,7 +3672,6 @@ if (k === 'cliente') { showView('clientes'); openClientDialog(null); }
 if (k === 'contrato') { showView('gerador'); }
 if (k === 'lancamento') { showView('financeiro'); openFinDialog(null); }
 }));
-$$('#dlg-client-file [data-dialog-close]').forEach(() => {});
 }
 function renderAll() {
 if ($('#app-screen').classList.contains('hidden')) return;
@@ -3686,7 +3685,7 @@ if (active === 'gerador') { populateGenerator(); renderPreview(); }
 if (active === 'config') renderConfig();
 renderDashboard();
 }
-function renderAllSafe() { renderAll(); }
+
 
 window.abrirCriarConta = function () { window.emsAbrirCriarConta(); };
 window.abrirRecuperarSenha = function () { window.emsAbrirRecuperarSenha(); };
@@ -3694,7 +3693,6 @@ document.addEventListener('DOMContentLoaded', () => {
 seedIfEmpty();
 bindAuth();
 refreshSignupHint();
-bindLogin();
 bindNav();
 loadFileLogo();
 renderLogos();
