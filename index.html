@@ -1099,6 +1099,12 @@ border: 1px solid rgba(197, 160, 89, 0.45);
 .login-card h1 { font-size: 1.6rem; margin: 0; text-align: center; }
 .brand-logo-login { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 14px; }
 .brand-logo-login img, .brand-logo-login svg { height: 120px; width: auto; }
+.brand-logo-login img.logo-file { height: auto; max-width: 260px; max-height: 200px; width: auto; object-fit: contain; }
+.sidebar-brand-block .logo-mini img.logo-file { height: 44px; width: auto; max-width: 100%; object-fit: contain; }
+.doc-logo-box { background: #0B2140; border-radius: 4px; padding: 4px; display: inline-flex; flex-shrink: 0; }
+.doc-logo-box img.logo-file { height: 60px; width: auto; display: block; }
+.logo-preview-box { display: inline-flex; align-items: center; justify-content: center; min-width: 120px; min-height: 60px; padding: 8px; border-radius: 6px; background: #0B2140; }
+.logo-preview-box img.logo-file { height: 44px; width: auto; display: block; }
 .brand-rule { width: 64px; height: 1px; background: linear-gradient(90deg, #8C6A20, #D4AF37, #F4E08B); }
 .sidebar-brand-block { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; }
 .sidebar-brand-block .logo-mini { width: 44px; height: 44px; flex-shrink: 0; }
@@ -1569,6 +1575,13 @@ body * { visibility: hidden !important; }
 </div>
 </div>
 <div class="two-col">
+<div class="card-box">
+<h2>Identidade visual</h2>
+<p class="hint">Fonte da logo em uso e pré-visualização.</p>
+<div class="row gap-3 mb-3"><div id="logo-preview" class="logo-preview-box"></div><span id="logo-status" class="text-sm"></span></div>
+<p class="text-xs muted">Para usar a arte original em todos os aparelhos, envie o arquivo da logo como logo.png na mesma pasta do index.html. Alternativamente, envie PNG/JPG abaixo.</p>
+<div class="field mt-2"><label for="logo-upload">Enviar logo PNG/JPG</label><input class="input" id="logo-upload" type="file" accept="image/png,image/jpeg"></div>
+</div>
 <div class="card-box">
 <h2>Dados do escritório</h2>
 <p class="hint">Identificação institucional exibida no topo do painel e no cabeçalho dos documentos.</p>
@@ -2129,15 +2142,44 @@ $('#menu-toggle').addEventListener('click', () => $('#sidebar').classList.toggle
 function monogramSVG(uid) {
 return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EMS"><defs><linearGradient id="gold-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8C6A20"/><stop offset="50%" stop-color="#D4AF37"/><stop offset="100%" stop-color="#F4E08B"/></linearGradient></defs><path d="M96 34 A46 46 0 1 0 96 86" fill="none" stroke="url(#gold-${uid})" stroke-width="2.2" stroke-linecap="round"/><text x="60" y="72" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="700" fill="url(#gold-${uid})" letter-spacing="2">EMS</text></svg>`;
 }
-function logoMarkup(uid) {
-const img = S.configuracoes.get().logoPng;
-return img ? `<img src="${img.replace(/"/g, '')}" alt="Logo do escritório">` : monogramSVG(uid);
+let fileLogoState = 'loading';
+let fileLogoSrc = '';
+const LOGO_FILE = 'logo.png';
+function logoSource() {
+const uploaded = S.configuracoes.get().logoPng;
+if (uploaded) return { kind: 'uploaded', src: uploaded };
+if (fileLogoState === 'ok') return { kind: 'file', src: fileLogoSrc };
+return { kind: 'monogram', src: '' };
+}
+function logoLabel() {
+const k = logoSource().kind;
+return k === 'uploaded' ? 'Logo enviada' : k === 'file' ? 'Arquivo logo.png do site' : 'Monograma vetorial padrão';
+}
+function logoMarkup(uid, cls) {
+const src = logoSource();
+if (src.kind === 'monogram') return monogramSVG(uid);
+return `<img class="logo-file${cls ? ' ' + cls : ''}" src="${src.src.replace(/"/g, '')}" alt="Logo do escritório">`;
+}
+function docLogoMarkup() {
+const src = logoSource();
+if (src.kind === 'monogram') return `<div class="doc-monogram">${esc(S.configuracoes.get().sigla || 'EMS')}</div>`;
+return `<span class="doc-logo-box"><img class="logo-file" src="${src.src.replace(/"/g, '')}" alt="Logo do escritório"></span>`;
 }
 function renderLogos() {
 const login = $('#login-logo');
 if (login) login.innerHTML = logoMarkup('login') + '<span class="brand-rule"></span>';
 const side = $('#sidebar-logo');
 if (side) side.innerHTML = logoMarkup('side');
+const prev = $('#logo-preview');
+if (prev) prev.innerHTML = logoMarkup('prev');
+const status = $('#logo-status');
+if (status) status.textContent = 'Fonte em uso: ' + logoLabel();
+}
+function loadFileLogo() {
+const img = new Image();
+img.onload = () => { fileLogoSrc = LOGO_FILE; fileLogoState = 'ok'; renderLogos(); };
+img.onerror = () => { fileLogoState = 'error'; renderLogos(); };
+img.src = LOGO_FILE;
 }
 function refreshOfficeName() {
 renderLogos();
@@ -2560,7 +2602,7 @@ const wrap = document.createElement('div');
 wrap.innerHTML = `
 <div style="border-bottom:2px solid #1e3a5f;padding-bottom:12px;">
 <div style="display:flex;align-items:center;justify-content:flex-start;gap:14px;text-align:left;">
-<div class="doc-monogram">${esc(cfg.sigla || 'EMS')}</div>
+${docLogoMarkup()}
 <div>
 <div style="font-size:16px;font-weight:700;color:#1e3a5f;">${esc(cfg.escritorio || 'Mendonça & Santos — Advocacia Previdenciária')}</div>
 <div style="font-size:11.5px;font-weight:600;color:#7a5d1c;letter-spacing:0.04em;">${esc(cfg.subtitulo || 'Advocacia Previdenciária')}</div>
@@ -2850,7 +2892,7 @@ const rodapeTxt = cfg.rodape || `${cfg.endereco} · Tel.: ${cfg.telefone} · ${c
 const headEl = el('div', 'a4-head');
 headEl.innerHTML = `
 <div class="a4-head-flex">
-<div class="doc-monogram">${esc(cfg.sigla || 'EMS')}</div>
+${docLogoMarkup()}
 <div>
 <div class="off">${esc(cfg.escritorio || 'Mendonça & Santos — Advocacia Previdenciária')}</div>
 <div class="off-sub">${esc(cfg.subtitulo || 'Advocacia Previdenciária')}</div>
@@ -3081,6 +3123,18 @@ return el('div', 'field full', el('label', '', label), i, el('small', '', help))
 }
 
 function bindConfig() {
+$('#logo-upload').addEventListener('change', e => {
+const file = e.target.files[0]; if (!file) return;
+const reader = new FileReader();
+reader.onload = () => {
+const cfg = { ...S.configuracoes.get(), logoPng: reader.result };
+S.configuracoes.set(cfg);
+renderLogos();
+toast('Logo enviada e aplicada.');
+renderPreview();
+};
+reader.readAsDataURL(file);
+});
 $('#btn-add-lawyer').addEventListener('click', () => {
 const list = $('#config-lawyers-list');
 const count = list.children.length;
@@ -3182,6 +3236,7 @@ seedIfEmpty();
 if (!S.clientes.get().length && !S.prazos.get().length && !S.financeiro.get().length) loadSample();
 bindLogin();
 bindNav();
+loadFileLogo();
 renderLogos();
 bindClients();
 bindDeadlines();
