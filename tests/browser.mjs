@@ -18,7 +18,7 @@ try{
   const page=await context.newPage();const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text());});
-  const visible=async(sel)=>assert(await page.locator(sel).isVisible(),sel+' indisponível');
+  const visible=async(sel)=>{await page.locator(sel).waitFor({state:'visible'});assert(await page.locator(sel).isVisible(),sel+' indisponível');};
   async function saved(){await page.waitForFunction(()=>document.querySelector('#save-status').dataset.state==='ok');}
   async function login(email,pass){await page.fill('#login-email',email);await page.fill('#login-pass',pass);await page.click('#login-form button[type=submit]');}
   async function signup(email,pass){await page.click('#btnCriarConta');await page.fill('#su-name','Pessoa de teste fictícia');await page.fill('#su-email',email);await page.fill('#su-pass',pass);await page.fill('#su-pass2',pass);await page.check('#su-ack');await page.click('#su-submit');await page.waitForSelector('#app-screen:not(.hidden)');}

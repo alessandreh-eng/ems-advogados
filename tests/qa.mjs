@@ -82,6 +82,9 @@ globalThis.indexedDB={open(){const r={result:mkDB(),onsuccess:null};queueMicrota
 globalThis.assertQA=(condition,message)=>{if(!condition)throw Error(message)};
 globalThis.pass=(n,msg)=>console.log('PASS '+n+' — '+msg);
 `);
+const mockUI=context.skipUI;
+vm.runInContext(fs.readFileSync(path.join(root,'ui.js'),'utf8'),context,{filename:'ui.js'});
+assert.equal(typeof context.skipUI.table,'function','biblioteca UI não inicializou');context.skipUI=mockUI;
 for(const f of ['vault.js','extras.js','app.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),context,{filename:f});
 await run(`(async()=>{
  await docHandlers.DOMContentLoaded[0]();

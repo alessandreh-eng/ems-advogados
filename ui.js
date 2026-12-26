@@ -665,7 +665,6 @@
   window.skipShell = { fmt: fmt };
   window.skipChart = { bar: bar, line: line, donut: donut };
   window.skipUI = { table: table, kpis: kpis, badge: badge, tabs: tabs, toast: toast };
-  window.skipStore = store;
   window.skipMock = createMock(20261022);
 })();
 
