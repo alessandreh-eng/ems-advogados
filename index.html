@@ -2170,7 +2170,6 @@ refreshOfficeName();
 renderAll();
 }
 const ACCOUNTS = store('contas', []);
-const _unusedCheck = null;
 const ITER = 150000;
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -2388,22 +2387,183 @@ setMsg('rc-msg', 'Senha alterada. Entre com a nova senha.', true);
 $('#rc-form').hidden = true;
 $('#rc-cur-pass').value = ''; $('#rc-new-pass').value = ''; $('#rc-new-pass2').value = '';
 }
+window.addEventListener('error', ev => { try { toast(String(ev.message || 'Erro desconhecido'), 'error', 'Erro'); } catch {} });
+window.addEventListener('unhandledrejection', ev => { try { toast(String(ev.reason && ev.reason.message ? ev.reason.message : ev.reason), 'error', 'Erro'); } catch {} });
+function ensureModal(id, title, bodyHTML, footerHTML) {
+let m = document.getElementById(id);
+if (m) m.remove();
+m = document.createElement('div');
+m.id = id;
+m.setAttribute('role', 'dialog');
+m.setAttribute('aria-modal', 'true');
+m.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;';
+m.innerHTML = `<div style="background:#0B2140;color:#fff;border:1px solid rgba(197,160,89,.45);border-radius:10px;max-width:480px;width:100%;max-height:90vh;overflow:auto;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.5);"><h2 style="margin:0 0 12px;color:#E3C77F;">${title}</h2><div>${bodyHTML}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap;">${footerHTML}</div></div>`;
+document.body.appendChild(m);
+const close = () => { document.removeEventListener('keydown', onKey); m.remove(); };
+const onKey = e => { if (e.key === 'Escape') close(); };
+document.addEventListener('keydown', onKey);
+m.addEventListener('click', e => { if (e.target === m) close(); });
+m.close = close;
+return m;
+}
+function modalMsg(m, id, text, ok) {
+const e = m.querySelector('#' + id);
+if (!e) return;
+e.textContent = text;
+e.style.color = ok ? '#9FE3B5' : '#F4B5B5';
+}
+const INP = 'width:100%;box-sizing:border-box;padding:8px 10px;margin:4px 0 8px;border-radius:6px;border:1px solid #3c5a80;background:#051325;color:#fff;';
+const LBL = 'display:block;font-size:.85rem;font-weight:600;margin-top:6px;';
+const MSG = 'font-size:.8rem;min-height:1em;color:#F4B5B5;margin:0 0 4px;';
+const BTN = 'padding:8px 14px;border-radius:6px;border:1px solid #C5A059;background:#C5A059;color:#051325;font-weight:600;cursor:pointer;';
+const BTN2 = 'padding:8px 14px;border-radius:6px;border:1px solid #C5A059;background:transparent;color:#E3C77F;cursor:pointer;';
+window.abrirCriarConta = function () {
+try {
+const m = ensureModal('m-criar-conta', 'Criar conta',
+`<label style="${LBL}">Nome completo</label><input id="mc-nome" style="${INP}" autocomplete="name"><p id="mc-nome-e" style="${MSG}"></p>
+<label style="${LBL}">E-mail</label><input id="mc-email" type="email" style="${INP}" autocomplete="email"><p id="mc-email-e" style="${MSG}"></p>
+<label style="${LBL}">Senha (mín. 8)</label><input id="mc-pass" type="password" style="${INP}" autocomplete="new-password"><div id="mc-str" style="font-size:.78rem;color:#C9D3DE;"></div><p id="mc-pass-e" style="${MSG}"></p>
+<label style="${LBL}">Confirmar senha</label><input id="mc-pass2" type="password" style="${INP}" autocomplete="new-password"><p id="mc-pass2-e" style="${MSG}"></p>
+<label style="display:flex;gap:8px;font-size:.82rem;color:#C9D3DE;margin-top:8px;"><input type="checkbox" id="mc-ack"> <span>Entendi que os dados ficam salvos apenas neste navegador e que a senha não pode ser recuperada por e-mail.</span></label>
+<p id="mc-ack-e" style="${MSG}"></p><p id="mc-global" style="${MSG}"></p>`,
+`<button type="button" id="mc-back" style="${BTN2}">Voltar ao login</button><button type="button" id="mc-go" style="${BTN}">Criar conta</button>`);
+const pass = m.querySelector('#mc-pass');
+pass.addEventListener('input', () => { m.querySelector('#mc-str').textContent = pass.value ? 'Força da senha: ' + strengthOf(pass.value) : ''; });
+m.querySelector('#mc-back').addEventListener('click', () => m.close());
+m.querySelector('#mc-go').addEventListener('click', async () => {
+try {
+const nome = m.querySelector('#mc-nome').value.trim();
+const email = m.querySelector('#mc-email').value.trim().toLowerCase();
+const p1 = pass.value, p2 = m.querySelector('#mc-pass2').value;
+const ack = m.querySelector('#mc-ack').checked;
+let ok = true;
+modalMsg(m, 'mc-nome-e', nome ? '' : 'Informe seu nome completo.'); if (!nome) ok = false;
+if (!emailOk(email)) { modalMsg(m, 'mc-email-e', 'Informe um e-mail válido.'); ok = false; }
+else if (accountByEmail(email)) { modalMsg(m, 'mc-email-e', 'Já existe uma conta com este e-mail neste navegador.'); ok = false; }
+else modalMsg(m, 'mc-email-e', '');
+modalMsg(m, 'mc-pass-e', p1.length >= 8 ? '' : 'A senha deve ter no mínimo 8 caracteres.'); if (p1.length < 8) ok = false;
+modalMsg(m, 'mc-pass2-e', p1 === p2 ? '' : 'As senhas não coincidem.'); if (p1 !== p2) ok = false;
+modalMsg(m, 'mc-ack-e', ack ? '' : 'Marque a caixa de confirmação para continuar.'); if (!ack) ok = false;
+if (!ok) return;
+if (!window.crypto || !crypto.subtle) { modalMsg(m, 'mc-global', 'Este navegador não oferece criptografia neste contexto (use HTTPS ou localhost).'); return; }
+const salt = crypto.getRandomValues(new Uint8Array(16));
+const raw = await deriveBits(p1, salt);
+const verif = b64(await crypto.subtle.digest('SHA-256', raw));
+const id = uid('acc');
+ACCOUNTS.set([...ACCOUNTS.get(), { id, nome, email, salt: b64(salt), verificador: verif, criadaEm: today() }]);
+const empty = {};
+DATA_KEYS.forEach(k => empty[k] = k === 'configuracoes' ? structuredClone(CONFIG_PADRAO) : k === 'modelos' ? structuredClone(MODELOS_PADRAO) : []);
+localStorage.setItem(baseKey(id), JSON.stringify(await encryptBase(raw, empty)));
+sessionKey = raw; sessionAccount = id;
+DATA_KEYS.forEach(k => S[k].set(empty[k]));
+S.sessao.set({ user: email, at: Date.now(), id });
+m.close();
+toast('Conta criada. Bem-vinda!', 'success');
+refreshSignupHint();
+showApp();
+} catch (e) { toast(String(e && e.message || e), 'error', 'Erro ao criar conta'); }
+});
+setTimeout(() => { const f = m.querySelector('#mc-nome'); if (f) f.focus(); }, 30);
+} catch (e) { toast(String(e && e.message || e), 'error', 'Erro'); }
+};
+window.abrirRecuperarSenha = function () {
+try {
+const m = ensureModal('m-recuperar', 'Recuperar acesso',
+`<p style="font-size:.85rem;color:#C9D3DE;">O app não tem servidor, então a senha não pode ser enviada por e-mail.</p>
+<div style="border:1px solid rgba(197,160,89,.28);border-radius:8px;padding:12px;margin-top:8px;">
+<strong>a) Restaurar a partir de um backup</strong>
+<input id="mr-file" type="file" accept=".json,.emsbak,application/json" style="${INP}">
+<div id="mr-bk" hidden><label style="${LBL}">Senha do backup (.emsbak)</label><input id="mr-bk-pass" type="password" style="${INP}"></div>
+<button type="button" id="mr-restore" style="${BTN2}">Validar e restaurar</button>
+</div>
+<div style="border:1px solid rgba(197,160,89,.28);border-radius:8px;padding:12px;margin-top:10px;">
+<strong>b) Redefinir a senha desta base</strong>
+<label style="${LBL}">E-mail da conta</label><input id="mr-email" type="email" style="${INP}">
+<label style="${LBL}">Senha atual</label><input id="mr-cur" type="password" style="${INP}">
+<label style="${LBL}">Nova senha (mín. 8)</label><input id="mr-new" type="password" style="${INP}">
+<label style="${LBL}">Confirmar nova senha</label><input id="mr-new2" type="password" style="${INP}">
+<button type="button" id="mr-change" style="${BTN2}">Redefinir senha</button>
+</div>
+<p id="mr-msg" style="${MSG}"></p>`,
+`<button type="button" id="mr-back" style="${BTN2}">Voltar ao login</button>`);
+let pendingBackup = null;
+m.querySelector('#mr-back').addEventListener('click', () => m.close());
+m.querySelector('#mr-file').addEventListener('change', () => { m.querySelector('#mr-bk').hidden = true; pendingBackup = null; });
+m.querySelector('#mr-restore').addEventListener('click', async () => {
+try {
+const file = m.querySelector('#mr-file').files[0];
+if (!file) { modalMsg(m, 'mr-msg', 'Selecione um arquivo .json ou .emsbak.'); return; }
+let obj;
+try { obj = JSON.parse(await file.text()); } catch { modalMsg(m, 'mr-msg', 'Arquivo inválido.'); return; }
+let data = obj;
+if (obj && obj.format === 'emsbak' && obj.blob) {
+const bp = m.querySelector('#mr-bk-pass').value;
+if (!bp) { m.querySelector('#mr-bk').hidden = false; modalMsg(m, 'mr-msg', 'Informe a senha do backup.'); return; }
+try { const raw = await deriveBits(bp, unb64(obj.salt)); data = await decryptBase(raw, obj.blob); }
+catch { modalMsg(m, 'mr-msg', 'Senha do backup incorreta ou arquivo corrompido.'); return; }
+}
+if (!data || typeof data !== 'object') { modalMsg(m, 'mr-msg', 'Arquivo sem dados válidos.'); return; }
+pendingBackup = data;
+const newPass = window.prompt ? null : null;
+modalMsg(m, 'mr-msg', 'Backup validado. Preencha e-mail e nova senha no campo b) para re-criptografar a base.', true);
+m.querySelector('#mr-email').value = (data.sessaoEmail || obj.email || '');
+} catch (e) { toast(String(e && e.message || e), 'error', 'Erro'); }
+});
+m.querySelector('#mr-change').addEventListener('click', async () => {
+try {
+const email = m.querySelector('#mr-email').value.trim().toLowerCase();
+const p1 = m.querySelector('#mr-new').value, p2 = m.querySelector('#mr-new2').value;
+if (!emailOk(email)) { modalMsg(m, 'mr-msg', 'Informe um e-mail válido.'); return; }
+if (p1.length < 8) { modalMsg(m, 'mr-msg', 'A nova senha deve ter no mínimo 8 caracteres.'); return; }
+if (p1 !== p2) { modalMsg(m, 'mr-msg', 'As senhas não coincidem.'); return; }
+if (!window.crypto || !crypto.subtle) { modalMsg(m, 'mr-msg', 'Criptografia indisponível neste contexto (use HTTPS ou localhost).'); return; }
+const salt = crypto.getRandomValues(new Uint8Array(16));
+const acc = accountByEmail(email);
+if (pendingBackup) {
+const raw = await deriveBits(p1, salt);
+const verif = b64(await crypto.subtle.digest('SHA-256', raw));
+const id = acc ? acc.id : uid('acc');
+ACCOUNTS.set([...ACCOUNTS.get().filter(a => a.email !== email), { id, nome: acc ? acc.nome : email.split('@')[0], email, salt: b64(salt), verificador: verif, criadaEm: acc ? acc.criadaEm : today() }]);
+DATA_KEYS.forEach(k => { if (pendingBackup[k] !== undefined) S[k].set(pendingBackup[k]); });
+const dump = {}; DATA_KEYS.forEach(k => dump[k] = S[k].get());
+localStorage.setItem(baseKey(id), JSON.stringify(await encryptBase(raw, dump)));
+sessionKey = raw; sessionAccount = id;
+S.sessao.set({ user: email, at: Date.now(), id });
+pendingBackup = null;
+m.close(); refreshSignupHint(); toast('Base restaurada e protegida com a nova senha.', 'success'); showApp();
+return;
+}
+if (!acc) { modalMsg(m, 'mr-msg', 'Nenhuma conta encontrada para este e-mail neste navegador.'); return; }
+const cur = m.querySelector('#mr-cur').value;
+const oldRaw = await unlockAccount(acc, cur);
+if (!oldRaw) { modalMsg(m, 'mr-msg', 'Senha atual incorreta.'); return; }
+const blob = JSON.parse(localStorage.getItem(baseKey(acc.id)) || 'null');
+const data = await decryptBase(oldRaw, blob);
+const raw = await deriveBits(p1, salt);
+const verif = b64(await crypto.subtle.digest('SHA-256', raw));
+ACCOUNTS.set(ACCOUNTS.get().map(a => a.id === acc.id ? { ...a, salt: b64(salt), verificador: verif } : a));
+localStorage.setItem(baseKey(acc.id), JSON.stringify(await encryptBase(raw, data)));
+modalMsg(m, 'mr-msg', 'Senha alterada. Entre com a nova senha.', true);
+m.querySelector('#mr-cur').value = ''; m.querySelector('#mr-new').value = ''; m.querySelector('#mr-new2').value = '';
+} catch (e) { toast(String(e && e.message || e), 'error', 'Erro'); }
+});
+setTimeout(() => { const f = m.querySelector('#mr-file'); if (f) f.focus(); }, 30);
+} catch (e) { toast(String(e && e.message || e), 'error', 'Erro'); }
+};
 function bindAuth() {
+try {
+const sb = document.getElementById('signup-btn');
+const fb = document.getElementById('forgot-btn');
+if (sb) { sb.setAttribute('onclick', 'window.abrirCriarConta && window.abrirCriarConta()'); sb.addEventListener('click', () => window.abrirCriarConta()); }
+if (fb) { fb.setAttribute('onclick', 'window.abrirRecuperarSenha && window.abrirRecuperarSenha()'); fb.addEventListener('click', () => window.abrirRecuperarSenha()); }
+} catch (e) { toast(String(e && e.message || e), 'error', 'Erro'); }
 const signupStrength = () => {
 const p = $('#su-pass').value;
 $('#su-strength').textContent = p ? 'Força da senha: ' + strengthOf(p) : '';
 };
-$('#signup-btn').addEventListener('click', () => {
-['su-name', 'su-email', 'su-pass', 'su-pass2'].forEach(id => $('#' + id).value = '');
-$('#su-ack').checked = false;
-['su-name-err', 'su-email-err', 'su-pass-err', 'su-pass2-err', 'su-ack-err'].forEach(id => setMsg(id, ''));
-$('#su-strength').textContent = '';
-$('#dlg-signup').showModal();
-});
 $('#su-pass').addEventListener('input', signupStrength);
 $('#su-submit').addEventListener('click', createAccount);
 $('#su-back').addEventListener('click', () => $('#dlg-signup').close());
-$('#forgot-btn').addEventListener('click', openRecover);
 $('#rc-back').addEventListener('click', () => $('#dlg-recover').close());
 $('#rc-restore').addEventListener('click', restoreFromFile);
 $('#rc-change-open').addEventListener('click', () => { $('#rc-form').hidden = false; setMsg('rc-msg', ''); });
