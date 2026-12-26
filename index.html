@@ -1097,6 +1097,18 @@ box-shadow: 0 24px 60px rgba(0,0,0,0.4);
 border: 1px solid rgba(197, 160, 89, 0.45);
 }
 .login-card h1 { font-size: 1.6rem; margin: 0; text-align: center; }
+.brand-logo-login { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 14px; }
+.brand-logo-login img, .brand-logo-login svg { height: 120px; width: auto; }
+.brand-rule { width: 64px; height: 1px; background: linear-gradient(90deg, #8C6A20, #D4AF37, #F4E08B); }
+.sidebar-brand-block { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; }
+.sidebar-brand-block .logo-mini { width: 44px; height: 44px; flex-shrink: 0; }
+.sidebar-brand-block .logo-mini img, .sidebar-brand-block .logo-mini svg { width: 44px; height: 44px; }
+.sidebar-brand-text { display: flex; flex-direction: column; min-width: 0; }
+.sidebar-brand-text .serif-gold { font-family: var(--font-serif); color: #E3C77F; font-size: 0.95rem; line-height: 1.2; }
+.sidebar-brand-text .serif-gold-sub { font-family: var(--font-serif); color: #E3C77F; font-size: 0.7rem; letter-spacing: 0.14em; }
+@media (max-width: 900px) {
+#app-screen.sidebar-collapsed .sidebar-brand-text { display: none; }
+}
 .login-card .sub { color: #C9D3DE; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; text-align: center; margin: 6px 0 20px; }
 .login-card .demo-note { font-size: 0.8rem; color: #6b7280; margin-top: 12px; }
 
@@ -1291,6 +1303,7 @@ body * { visibility: hidden !important; }
 <!-- ============ LOGIN ============ -->
 <section id="login-screen">
 <div class="login-card shell-fade">
+<div class="brand-logo-login" id="login-logo"></div>
 <h1>EMS — Mendonça & Santos</h1>
 <p class="sub">Sistema de Gestão Jurídica — Advocacia Previdenciária e Cível</p>
 <form id="login-form" novalidate>
@@ -1318,8 +1331,13 @@ body * { visibility: hidden !important; }
 <!-- ============ APP ============ -->
 <section id="app-screen" class="hidden">
 <aside class="sidebar" id="sidebar">
-<div class="brand">EMS <span>— Advocacia Previdenciária</span></div>
-<div class="brand-sub">Mendonça &amp; Santos</div>
+<div class="sidebar-brand-block" id="sidebar-brand">
+<div class="logo-mini" id="sidebar-logo"></div>
+<div class="sidebar-brand-text">
+<span class="serif-gold">EMS — Advocacia Previdenciária</span>
+<span class="serif-gold-sub">MENDONÇA &amp; SANTOS</span>
+</div>
+</div>
 <nav class="stack gap-1" id="main-nav">
 <button class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Painel</button>
 <button class="nav-item" data-page="clientes"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Clientes e Casos</button>
@@ -2108,7 +2126,21 @@ function bindNav() {
 $$('.nav-item').forEach(b => b.addEventListener('click', () => showView(b.dataset.page)));
 $('#menu-toggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
 }
+function monogramSVG(uid) {
+return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EMS"><defs><linearGradient id="gold-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8C6A20"/><stop offset="50%" stop-color="#D4AF37"/><stop offset="100%" stop-color="#F4E08B"/></linearGradient></defs><path d="M96 34 A46 46 0 1 0 96 86" fill="none" stroke="url(#gold-${uid})" stroke-width="2.2" stroke-linecap="round"/><text x="60" y="72" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="700" fill="url(#gold-${uid})" letter-spacing="2">EMS</text></svg>`;
+}
+function logoMarkup(uid) {
+const img = S.configuracoes.get().logoPng;
+return img ? `<img src="${img.replace(/"/g, '')}" alt="Logo do escritório">` : monogramSVG(uid);
+}
+function renderLogos() {
+const login = $('#login-logo');
+if (login) login.innerHTML = logoMarkup('login') + '<span class="brand-rule"></span>';
+const side = $('#sidebar-logo');
+if (side) side.innerHTML = logoMarkup('side');
+}
 function refreshOfficeName() {
+renderLogos();
 const c = S.configuracoes.get();
 $('#office-name-top').textContent = c.escritorio || 'Mendonça & Santos — Advocacia Previdenciária';
 const addrEl = $('#office-addr-top');
@@ -3150,6 +3182,7 @@ seedIfEmpty();
 if (!S.clientes.get().length && !S.prazos.get().length && !S.financeiro.get().length) loadSample();
 bindLogin();
 bindNav();
+renderLogos();
 bindClients();
 bindDeadlines();
 bindFinance();
