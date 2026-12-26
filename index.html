@@ -1076,6 +1076,15 @@ color: #FFFFFF;
 .topbar .muted { color: #9FB0C4; }
 .detail-section h4 { color: #E3C77F; }
 .hidden { display: none !important; }
+.auth-msg { font-size: 0.82rem; margin: 6px 0 0; color: #F4B5B5; min-height: 1em; }
+.auth-msg.ok { color: #9FE3B5; }
+.auth-strength { font-size: 0.78rem; color: #C9D3DE; margin-top: 4px; }
+.auth-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.82rem; color: #C9D3DE; }
+.auth-highlight { box-shadow: 0 0 0 2px #C5A059; }
+.auth-option { border: 1px solid rgba(197,160,89,0.28); border-radius: 8px; padding: 12px; margin-top: 10px; }
+.auth-option p { margin: 4px 0 8px; font-size: 0.85rem; color: #C9D3DE; }
+.auth-note { font-size: 0.78rem; color: #9FB0C4; }
+#signup-hint { font-size: 0.78rem; color: #E3C77F; text-align: center; margin: 10px 0 0; }
 
 /* Login */
 #login-screen {
@@ -1341,6 +1350,7 @@ body * { visibility: hidden !important; }
 <button type="button" class="btn" data-variant="link" id="forgot-btn">Esqueci minha senha</button>
 <button type="button" class="btn" data-variant="outline" id="signup-btn">Criar conta</button>
 </div>
+<p id="signup-hint" hidden>Primeiro acesso? Crie sua conta para começar.</p>
 <p class="demo-note">Dados salvos apenas neste navegador, criptografados. Não há envio para servidores.</p>
 </div>
 <footer class="login-footer">(34) 98834-0673 — ems@emsadvogados.com.br — emsadvogados.com.br — Instagram @emsadvprevidenciario — Av. João Pinheiro, 1400, Sala 1, Centro, Uberlândia - MG</footer>
@@ -1803,6 +1813,56 @@ LexPrev — Sistema do Escritório · Dados armazenados localmente no navegador 
 </div>
 </dialog>
 
+<dialog class="dialog" id="dlg-signup">
+<div style="max-width:460px;">
+<header><h2>Criar conta</h2><p>Os dados ficam salvos apenas neste navegador.</p></header>
+<section class="stack gap-2 mt-3">
+<div class="field"><label for="su-name">Nome completo</label><input class="input" id="su-name" autocomplete="name"><small class="auth-msg" id="su-name-err"></small></div>
+<div class="field"><label for="su-email">E-mail</label><input class="input" id="su-email" type="email" autocomplete="email"><small class="auth-msg" id="su-email-err"></small></div>
+<div class="field"><label for="su-pass">Senha (mínimo 8 caracteres)</label><input class="input" id="su-pass" type="password" autocomplete="new-password"><div class="auth-strength" id="su-strength"></div><small class="auth-msg" id="su-pass-err"></small></div>
+<div class="field"><label for="su-pass2">Confirmar senha</label><input class="input" id="su-pass2" type="password" autocomplete="new-password"><small class="auth-msg" id="su-pass2-err"></small></div>
+<label class="auth-check"><input type="checkbox" id="su-ack"> <span>Entendi que os dados ficam salvos apenas neste navegador e que a senha não pode ser recuperada por e-mail.</span></label>
+<small class="auth-msg" id="su-ack-err"></small>
+</section>
+<footer class="row justify-end gap-2 mt-4">
+<button class="btn" data-variant="ghost" id="su-back">Voltar ao login</button>
+<button class="btn" id="su-submit">Criar conta</button>
+</footer>
+</div>
+</dialog>
+
+<dialog class="dialog" id="dlg-recover">
+<div style="max-width:500px;">
+<header><h2>Recuperar acesso</h2><p>O app não tem servidor, então a senha não pode ser enviada por e-mail.</p></header>
+<section class="mt-3">
+<div class="auth-option">
+<strong>a) Restaurar a partir de um backup</strong>
+<p>Selecione um arquivo .json ou .emsbak exportado por este app.</p>
+<input class="input" id="rc-file" type="file" accept=".json,.emsbak,application/json">
+<div class="field mt-2" id="rc-pass-field" hidden><label for="rc-backup-pass">Senha do backup (.emsbak)</label><input class="input" id="rc-backup-pass" type="password"></div>
+<button class="btn mt-2" data-variant="outline" id="rc-restore">Validar e restaurar</button>
+</div>
+<div class="auth-option">
+<strong>b) Redefinir a senha desta base (com a senha atual)</strong>
+<p>Se você lembra a senha atual, é possível trocá-la agora.</p>
+<button class="btn" data-variant="outline" id="rc-change-open">Trocar senha</button>
+</div>
+<div class="auth-option" id="rc-form" hidden>
+<div class="field mb-2"><label for="rc-cur-email">E-mail da conta</label><input class="input" id="rc-cur-email" type="email" autocomplete="username"></div>
+<div class="field mb-2"><label for="rc-cur-pass">Senha atual</label><input class="input" id="rc-cur-pass" type="password" autocomplete="current-password"></div>
+<div class="field mb-2"><label for="rc-new-pass">Nova senha (mínimo 8 caracteres)</label><input class="input" id="rc-new-pass" type="password" autocomplete="new-password"></div>
+<div class="field mb-2"><label for="rc-new-pass2">Confirmar nova senha</label><input class="input" id="rc-new-pass2" type="password" autocomplete="new-password"></div>
+<button class="btn" id="rc-change-submit">Concluir troca de senha</button>
+</div>
+<p class="auth-msg" id="rc-msg"></p>
+<p class="auth-note" id="rc-newpass-note" hidden></p>
+</section>
+<footer class="row justify-end gap-2 mt-4">
+<button class="btn" data-variant="ghost" id="rc-back">Voltar ao login</button>
+</footer>
+</div>
+</dialog>
+
 <div id="print-root" class="print-only-doc"></div>
 
 <script>
@@ -2109,29 +2169,251 @@ $('#user-badge').textContent = s?.user || 'demo@lexprev.com.br';
 refreshOfficeName();
 renderAll();
 }
-function doLogin(email, pass) {
+const ACCOUNTS = store('contas', []);
+const _unusedCheck = null;
+const ITER = 150000;
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveBits(pass, salt) {
+const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, key, 256);
+return new Uint8Array(bits);
+}
+async function aesKey(raw) {
+return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+async function encryptBase(raw, data) {
+const iv = crypto.getRandomValues(new Uint8Array(12));
+const key = await aesKey(raw);
+const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(data)));
+return { iv: b64(iv), ct: b64(ct) };
+}
+async function decryptBase(raw, blob) {
+const key = await aesKey(raw);
+const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(blob.iv) }, key, unb64(blob.ct));
+return JSON.parse(new TextDecoder().decode(pt));
+}
+const DATA_KEYS = ['clientes', 'casos', 'prazos', 'financeiro', 'modelos', 'contratos', 'configuracoes'];
+const baseKey = id => 'lexprev_base_' + id;
+let sessionKey = null;
+let sessionAccount = null;
+function accountByEmail(email) {
+return ACCOUNTS.get().find(a => a.email === email.trim().toLowerCase()) || null;
+}
+function strengthOf(p) {
+let s = 0;
+if (p.length >= 8) s++;
+if (p.length >= 12) s++;
+if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
+if (/\d/.test(p)) s++;
+if (/[^A-Za-z0-9]/.test(p)) s++;
+if (s <= 2) return 'fraca';
+if (s <= 3) return 'média';
+return 'forte';
+}
+function setMsg(id, text, ok = false) {
+const e = $('#' + id);
+e.textContent = text;
+e.classList.toggle('ok', ok);
+}
+function refreshSignupHint() {
+const has = ACCOUNTS.get().length > 0;
+$('#signup-hint').hidden = has;
+$('#signup-btn').classList.toggle('auth-highlight', !has);
+}
+async function createAccount() {
+const nome = $('#su-name').value.trim();
+const email = $('#su-email').value.trim().toLowerCase();
+const p1 = $('#su-pass').value, p2 = $('#su-pass2').value;
+const ack = $('#su-ack').checked;
+let ok = true;
+setMsg('su-name-err', nome ? '' : 'Informe seu nome completo.');
+if (!nome) ok = false;
+setMsg('su-email-err', emailOk(email) ? '' : 'Informe um e-mail válido.');
+if (!emailOk(email)) ok = false;
+else if (accountByEmail(email)) { setMsg('su-email-err', 'Já existe uma conta com este e-mail neste navegador.'); ok = false; }
+setMsg('su-pass-err', p1.length >= 8 ? '' : 'A senha deve ter no mínimo 8 caracteres.');
+if (p1.length < 8) ok = false;
+setMsg('su-pass2-err', p1 === p2 ? '' : 'As senhas não coincidem.');
+if (p1 !== p2) ok = false;
+setMsg('su-ack-err', ack ? '' : 'Marque a caixa de confirmação para continuar.');
+if (!ack) ok = false;
+if (!ok) return;
+const salt = crypto.getRandomValues(new Uint8Array(16));
+const raw = await deriveBits(p1, salt);
+const verif = b64(await crypto.subtle.digest('SHA-256', raw));
+const id = uid('acc');
+ACCOUNTS.set([...ACCOUNTS.get(), { id, nome, email, salt: b64(salt), verificador: verif, criadaEm: today() }]);
+const empty = {};
+DATA_KEYS.forEach(k => empty[k] = k === 'configuracoes' ? structuredClone(CONFIG_PADRAO) : k === 'modelos' ? structuredClone(MODELOS_PADRAO) : []);
+localStorage.setItem(baseKey(id), JSON.stringify(await encryptBase(raw, empty)));
+sessionKey = raw;
+sessionAccount = id;
+DATA_KEYS.forEach(k => S[k].set(empty[k]));
+S.sessao.set({ user: email, at: Date.now(), id });
+$('#dlg-signup').close();
+toast('Conta criada. Bem-vinda!', 'success');
+refreshSignupHint();
+showApp();
+}
+async function unlockAccount(acc, pass) {
+const raw = await deriveBits(pass, unb64(acc.salt));
+const verif = b64(await crypto.subtle.digest('SHA-256', raw));
+if (verif !== acc.verificador) return null;
+return raw;
+}
+async function loadAccountData(acc, raw) {
+const blob = JSON.parse(localStorage.getItem(baseKey(acc.id)) || 'null');
+if (!blob) return false;
+const data = await decryptBase(raw, blob);
+DATA_KEYS.forEach(k => { if (data[k] !== undefined) S[k].set(data[k]); });
+return true;
+}
+async function saveAccountData(acc, raw) {
+const dump = {};
+DATA_KEYS.forEach(k => dump[k] = S[k].get());
+localStorage.setItem(baseKey(acc.id), JSON.stringify(await encryptBase(raw, dump)));
+}
+async function doLogin(email, pass) {
 const err = $('#login-error');
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+const mail = email.toLowerCase();
+if (!emailOk(mail)) {
 err.textContent = 'Informe um e-mail válido (ex.: nome@dominio.com).';
 err.hidden = false; return;
 }
-if (!pass.trim()) {
+const acc = accountByEmail(mail);
+if (!acc) {
+err.innerHTML = 'Nenhuma conta encontrada para este e-mail neste navegador. <button type="button" class="btn" data-variant="link" id="err-signup">Criar conta</button>';
+err.hidden = false;
+$('#err-signup').addEventListener('click', () => $('#dlg-signup').showModal());
+return;
+}
+if (!pass) {
 err.textContent = 'Digite a senha para continuar.';
 err.hidden = false; return;
 }
+const raw = await unlockAccount(acc, pass);
+if (!raw) {
+err.textContent = 'Senha incorreta para esta conta.';
+err.hidden = false; return;
+}
+if (!(await loadAccountData(acc, raw))) {
+err.textContent = 'Base desta conta não encontrada neste navegador. Use Recuperar acesso.';
+err.hidden = false; return;
+}
 err.hidden = true;
-S.sessao.set({ user: email, at: Date.now() });
+sessionKey = raw;
+sessionAccount = acc.id;
+S.sessao.set({ user: mail, at: Date.now(), id: acc.id });
 toast('Bem-vindo(a) ao LexPrev!', 'success', 'Login realizado');
 showApp();
 }
-function bindLogin() {
-$('#login-form').addEventListener('submit', e => {
-e.preventDefault();
-doLogin($('#login-email').value.trim(), $('#login-pass').value);
+function openRecover() {
+setMsg('rc-msg', '');
+$('#rc-form').hidden = true;
+$('#rc-pass-field').hidden = true;
+$('#rc-file').value = '';
+$('#dlg-recover').showModal();
+}
+async function restoreFromFile() {
+const file = $('#rc-file').files[0];
+if (!file) { setMsg('rc-msg', 'Selecione um arquivo .json ou .emsbak.'); return; }
+const text = await file.text();
+let obj;
+try { obj = JSON.parse(text); } catch { setMsg('rc-msg', 'Arquivo inválido.'); return; }
+let data = obj;
+if (obj && obj.format === 'emsbak' && obj.blob) {
+const bp = $('#rc-backup-pass').value;
+if (!bp) { $('#rc-pass-field').hidden = false; setMsg('rc-msg', 'Informe a senha do backup .emsbak.'); return; }
+try {
+const raw = await deriveBits(bp, unb64(obj.salt));
+data = await decryptBase(raw, obj.blob);
+} catch { setMsg('rc-msg', 'Senha do backup incorreta ou arquivo corrompido.'); return; }
+}
+if (!data || typeof data !== 'object') { setMsg('rc-msg', 'Arquivo sem dados válidos.'); return; }
+DATA_KEYS.forEach(k => { if (data[k] !== undefined) S[k].set(data[k]); });
+const restoredEmail = (data.sessaoEmail || obj.email || (S.sessao.get()?.user) || '').toLowerCase();
+pendingRestore = { email: restoredEmail, data: data };
+setMsg('rc-msg', 'Backup validado. Defina uma nova senha para proteger esta base.', true);
+$('#rc-newpass-note').hidden = false;
+$('#rc-newpass-note').textContent = 'Informe e-mail e nova senha abaixo.';
+$('#rc-form').hidden = false;
+$('#rc-cur-pass').closest('.field').hidden = true;
+$('#rc-cur-email').value = restoredEmail;
+pendingRestoreMode = true;
+}
+let pendingRestore = null;
+let pendingRestoreMode = false;
+async function finishRestore(email, p1, p2) {
+if (!emailOk(email)) { setMsg('rc-msg', 'Informe um e-mail válido.'); return; }
+if (p1.length < 8) { setMsg('rc-msg', 'A nova senha deve ter no mínimo 8 caracteres.'); return; }
+if (p1 !== p2) { setMsg('rc-msg', 'As senhas não coincidem.'); return; }
+const salt = crypto.getRandomValues(new Uint8Array(16));
+const raw = await deriveBits(p1, salt);
+const verif = b64(await crypto.subtle.digest('SHA-256', raw));
+let acc = accountByEmail(email);
+const id = acc ? acc.id : uid('acc');
+const nome = acc ? acc.nome : (email.split('@')[0]);
+const others = ACCOUNTS.get().filter(a => a.email !== email);
+ACCOUNTS.set([...others, { id, nome, email, salt: b64(salt), verificador: verif, criadaEm: acc ? acc.criadaEm : today() }]);
+const dump = {};
+DATA_KEYS.forEach(k => dump[k] = S[k].get());
+localStorage.setItem(baseKey(id), JSON.stringify(await encryptBase(raw, dump)));
+sessionKey = raw; sessionAccount = id;
+S.sessao.set({ user: email, at: Date.now(), id });
+pendingRestore = null; pendingRestoreMode = false;
+$('#dlg-recover').close();
+toast('Base restaurada e protegida com a nova senha.', 'success');
+refreshSignupHint();
+showApp();
+}
+async function changePassword() {
+const email = $('#rc-cur-email').value.trim().toLowerCase();
+const acc = accountByEmail(email);
+if (!acc) { setMsg('rc-msg', 'Nenhuma conta encontrada para este e-mail neste navegador.'); return; }
+const cur = $('#rc-cur-pass').value;
+const p1 = $('#rc-new-pass').value, p2 = $('#rc-new-pass2').value;
+const oldRaw = await unlockAccount(acc, cur);
+if (!oldRaw) { setMsg('rc-msg', 'Senha atual incorreta.'); return; }
+if (p1.length < 8) { setMsg('rc-msg', 'A nova senha deve ter no mínimo 8 caracteres.'); return; }
+if (p1 !== p2) { setMsg('rc-msg', 'As senhas não coincidem.'); return; }
+const data = await decryptBase(oldRaw, JSON.parse(localStorage.getItem(baseKey(acc.id))));
+const salt = crypto.getRandomValues(new Uint8Array(16));
+const raw = await deriveBits(p1, salt);
+const verif = b64(await crypto.subtle.digest('SHA-256', raw));
+ACCOUNTS.set(ACCOUNTS.get().map(a => a.id === acc.id ? { ...a, salt: b64(salt), verificador: verif } : a));
+localStorage.setItem(baseKey(acc.id), JSON.stringify(await encryptBase(raw, data)));
+setMsg('rc-msg', 'Senha alterada. Entre com a nova senha.', true);
+$('#rc-form').hidden = true;
+$('#rc-cur-pass').value = ''; $('#rc-new-pass').value = ''; $('#rc-new-pass2').value = '';
+}
+function bindAuth() {
+const signupStrength = () => {
+const p = $('#su-pass').value;
+$('#su-strength').textContent = p ? 'Força da senha: ' + strengthOf(p) : '';
+};
+$('#signup-btn').addEventListener('click', () => {
+['su-name', 'su-email', 'su-pass', 'su-pass2'].forEach(id => $('#' + id).value = '');
+$('#su-ack').checked = false;
+['su-name-err', 'su-email-err', 'su-pass-err', 'su-pass2-err', 'su-ack-err'].forEach(id => setMsg(id, ''));
+$('#su-strength').textContent = '';
+$('#dlg-signup').showModal();
 });
-$('#signup-btn').addEventListener('click', () => toast('Cadastro de conta em preparação.', 'success', 'Criar conta'));
-$('#forgot-btn').addEventListener('click', () => toast('Não há servidor para envio de e-mail. A recuperação só é possível por backup .json/.emsbak.', 'error', 'Aviso'));
+$('#su-pass').addEventListener('input', signupStrength);
+$('#su-submit').addEventListener('click', createAccount);
+$('#su-back').addEventListener('click', () => $('#dlg-signup').close());
+$('#forgot-btn').addEventListener('click', openRecover);
+$('#rc-back').addEventListener('click', () => $('#dlg-recover').close());
+$('#rc-restore').addEventListener('click', restoreFromFile);
+$('#rc-change-open').addEventListener('click', () => { $('#rc-form').hidden = false; setMsg('rc-msg', ''); });
+$('#rc-change-submit').addEventListener('click', changePassword);
+$('#rc-file').addEventListener('change', () => { $('#rc-pass-field').hidden = true; });
+$('#rc-form').addEventListener('submit', e => e.preventDefault());
+}
 $('#logout-btn').addEventListener('click', () => {
+if (sessionAccount && sessionKey) saveAccountData(ACCOUNTS.get().find(a => a.id === sessionAccount), sessionKey);
+sessionKey = null; sessionAccount = null;
 S.sessao.set(null);
 toast('Sessão encerrada.');
 showLogin();
@@ -3245,7 +3527,8 @@ function renderAllSafe() { renderAll(); }
 
 document.addEventListener('DOMContentLoaded', () => {
 seedIfEmpty();
-if (!S.clientes.get().length && !S.prazos.get().length && !S.financeiro.get().length) loadSample();
+bindAuth();
+refreshSignupHint();
 bindLogin();
 bindNav();
 loadFileLogo();
@@ -3260,7 +3543,7 @@ bindQuick();
 populateGenerator();
 renderConfig();
 refreshOfficeName();
-if (S.sessao.get()) showApp(); else showLogin();
+if (S.sessao.get() && sessionKey) showApp(); else showLogin();
 });
 </script>
 </body>
