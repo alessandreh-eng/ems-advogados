@@ -1173,16 +1173,66 @@ padding: 11px 12px;
 :root[data-theme="light"] table.shell-table tbody tr:hover td { background: #F0F5FC; }
 :root[data-theme="light"] .row-late td { background: #FDE8E8; color: #A32626; }
 :root[data-theme="light"] .row-urgent td { background: #FDF3DC; color: #8A5A00; }
-:root[data-theme="light"] .input,
-:root[data-theme="light"] select.input,
-:root[data-theme="light"] textarea.input {
-background: #FFFFFF;
-color: #14213D;
-border: 1px solid #CBD5E1;
+:root {
+--campo-bg: #F7E7B4;
+--campo-bg-hover: #FAEFC8;
+--campo-bg-focus: #FDF5D6;
+--campo-texto: #000000;
+--campo-borda: #D6B65F;
+--campo-borda-foco: #A67C1A;
+--campo-placeholder: #6B5A2E;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+textarea,
+select,
+.input {
+background: var(--campo-bg) !important;
+color: var(--campo-texto) !important;
+border: 1px solid var(--campo-borda) !important;
+color-scheme: light;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):hover,
+textarea:hover,
+select:hover,
+.input:hover {
+background: var(--campo-bg-hover) !important;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
+textarea:focus,
+select:focus,
+.input:focus {
+background: var(--campo-bg-focus) !important;
+border: 2px solid var(--campo-borda-foco) !important;
+box-shadow: 0 0 0 3px rgba(166,124,26,.25) !important;
+outline: none;
+}
+input::placeholder,
+textarea::placeholder,
+.input::placeholder {
+color: var(--campo-placeholder) !important;
+opacity: 1;
+}
+select option,
+select optgroup {
+background: var(--campo-bg);
+color: #000000;
+}
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+-webkit-box-shadow: inset 0 0 0 1000px #F7E7B4 !important;
+box-shadow: inset 0 0 0 1000px #F7E7B4 !important;
+-webkit-text-fill-color: #000000 !important;
+caret-color: #000000;
+}
+input[type="checkbox"], input[type="radio"] {
+accent-color: #A67C1A;
 }
 :root[data-theme="light"] .input:focus {
 border-color: #A67C1A;
-box-shadow: 0 0 0 3px rgba(166,124,26,.15);
+box-shadow: 0 0 0 3px rgba(166,124,26,.25);
 outline: none;
 }
 :root[data-theme="light"] .field label { color: #14213D; font-size: 0.92rem; }
